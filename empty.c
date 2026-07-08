@@ -381,16 +381,10 @@ int main(void)
 
     while (1) {
         // 主循环中不断执行循迹逻辑
-        // tracking_task();
+        tracking_task();
         
         // 适当的小延时，防止防抖不足或系统过载 (约1ms)
-        // DL_Common_delayCycles(CPUCLK_FREQ / 1000); 
-        motor_drive(30,30);
-        DL_Common_delayCycles(CPUCLK_FREQ * 3);
-        motor_drive(0, 30);
-        DL_Common_delayCycles(CPUCLK_FREQ * 3);
-        motor_drive(30,0);
-        DL_Common_delayCycles(CPUCLK_FREQ * 3);
+        DL_Common_delayCycles(CPUCLK_FREQ / 1000); 
     }
 }
 
@@ -643,3 +637,4 @@ int main(void)
 
 //     }
 // }
+

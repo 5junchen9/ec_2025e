@@ -228,6 +228,7 @@ volatile uint8_t g_track_x6_level = 0;
 volatile uint8_t g_track_x7_level = 0;
 volatile uint8_t g_track_x8_level = 0;
 volatile int is_line_detected = 0;
+volatile int active_count=0;
 /* ================= 电机底层驱动 ================= */
 static void motor_gpio_init(void)
 {
@@ -285,18 +286,18 @@ static void motor_drive(int left_speed, int right_speed)
 
 /**
  * @brief 读取8路灰度值，并拼接成一个字节
- * 假设：黑线输出 1，白地输出 0 (若模块逻辑相反，请在读引脚处取反)
+ * 假设：黑线输出 0，白地输出 1
  */
 static uint8_t read_track_sensor(void)
 {
     uint8_t sensor_val = 0;
     g_track_x1_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X1_PIN) ? 1 : 0);
     g_track_x2_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X2_PIN) ? 1 : 0);
-    g_track_x3_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X3_PIN) ? 1 : 0);
-    g_track_x4_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X4_PIN) ? 1 : 0);
+    g_track_x3_level = (DL_GPIO_readPins(GPIOB, GPIO_TRACK_X3_PIN) ? 1 : 0);
+    g_track_x4_level = (DL_GPIO_readPins(GPIOB, GPIO_TRACK_X4_PIN) ? 1 : 0);
     g_track_x5_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X5_PIN) ? 1 : 0);
     g_track_x6_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X6_PIN) ? 1 : 0);
-    g_track_x7_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X7_PIN) ? 1 : 0);
+    g_track_x7_level = (DL_GPIO_readPins(GPIOB, GPIO_TRACK_X7_PIN) ? 1 : 0);
     g_track_x8_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X8_PIN) ? 1 : 0);
 
     // 按位读取 X1 到 X8。请确保这里的宏与您 SysConfig 中的命名一致
@@ -336,7 +337,7 @@ static void tracking_task(void)
     static const int weights[8] = {-40, -30, -20, -10, 10, 20, 30, 40}; 
     
     int sum_pos = 0;       
-    int active_count = 0;  
+    active_count = 0;  
     int current_pos = 0;   
     // int is_line_detected = 0;
 
@@ -355,14 +356,16 @@ static void tracking_task(void)
         now_pos=current_pos;
     } else {
         is_line_detected = 0; 
+        DL_GPIO_setPins(GPIO_LED_PORT, GPIO_LED_LED_PIN);
+        DL_Common_delayCycles(CPUCLK_FREQ); 
+
     }
 
     // 3. 更新历史记录 
     if (is_line_detected) {
         last_line_pos = current_pos;
     }
-
-    // 4. 执行电机动作
+    // 4. 执行电机动作xc
     if (is_line_detected) {
         // --- 正常循迹 (在黑线上) ---
         int turn_error = (current_pos * 8) / 15; // 转向灵敏度系数，可微调
@@ -371,8 +374,7 @@ static void tracking_task(void)
         int right_pwm = BASE_SPEED - turn_error;
 
         motor_drive(left_pwm, right_pwm);
-    } 
-    else {
+    } else {
         // 如果刚刚丢线前，车体偏右（黑线在左，负数），则往左找线
         if (last_line_pos < 0) {
             while(!is_line_detected)

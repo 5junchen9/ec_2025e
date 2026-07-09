@@ -13,6 +13,7 @@ const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
 const GPIO1  = GPIO.addInstance();
 const GPIO2  = GPIO.addInstance();
 const GPIO3  = GPIO.addInstance();
+const GPIO4  = GPIO.addInstance();
 const PWM    = scripting.addModule("/ti/driverlib/PWM", {}, false);
 const PWM1   = PWM.addInstance();
 const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
@@ -56,7 +57,7 @@ GPIO3.associatedPins[2].direction   = "INPUT";
 GPIO3.associatedPins[2].pin.$assign = "PB17";
 GPIO3.associatedPins[3].$name       = "X4";
 GPIO3.associatedPins[3].direction   = "INPUT";
-GPIO3.associatedPins[3].pin.$assign = "PB19";
+GPIO3.associatedPins[3].pin.$assign = "PB18";
 GPIO3.associatedPins[4].$name       = "X5";
 GPIO3.associatedPins[4].direction   = "INPUT";
 GPIO3.associatedPins[4].pin.$assign = "PA22";
@@ -69,6 +70,11 @@ GPIO3.associatedPins[6].pin.$assign = "PB23";
 GPIO3.associatedPins[7].$name       = "X8";
 GPIO3.associatedPins[7].direction   = "INPUT";
 GPIO3.associatedPins[7].pin.$assign = "PA23";
+
+GPIO4.$name                         = "GPIO_LED";
+GPIO4.port                          = "PORTB";
+GPIO4.associatedPins[0].$name       = "LED";
+GPIO4.associatedPins[0].assignedPin = "14";
 
 PWM1.$name                              = "PWM_MOTOR";
 PWM1.peripheral.$assign                 = "TIMG0";
@@ -94,9 +100,10 @@ SYSCTL.forceDefaultClkConfig = true;
  * version of the tool will not impact the pinmux you originally saw.  These lines can be completely deleted in order to
  * re-solve from scratch.
  */
-Board.peripheral.$suggestSolution          = "DEBUGSS";
-Board.peripheral.swclkPin.$suggestSolution = "PA20";
-Board.peripheral.swdioPin.$suggestSolution = "PA19";
-PWM1.peripheral.ccp0Pin.$suggestSolution   = "PA12";
-PWM1.peripheral.ccp1Pin.$suggestSolution   = "PA13";
-SYSCTL.peripheral.$suggestSolution         = "SYSCTL";
+Board.peripheral.$suggestSolution            = "DEBUGSS";
+Board.peripheral.swclkPin.$suggestSolution   = "PA20";
+Board.peripheral.swdioPin.$suggestSolution   = "PA19";
+GPIO4.associatedPins[0].pin.$suggestSolution = "PB14";
+PWM1.peripheral.ccp0Pin.$suggestSolution     = "PA12";
+PWM1.peripheral.ccp1Pin.$suggestSolution     = "PA13";
+SYSCTL.peripheral.$suggestSolution           = "SYSCTL";

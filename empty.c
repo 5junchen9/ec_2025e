@@ -244,11 +244,11 @@ static void motor_drive(int left_speed, int right_speed)
 
     // --- 控制左轮 (Motor A) ---
     if (left_speed > 0) {
-        DL_GPIO_setPins(MOTOR_AIN_PORT, MOTOR_AIN1_PIN);
-        DL_GPIO_clearPins(MOTOR_AIN_PORT, MOTOR_AIN2_PIN);
-    } else if (left_speed < 0) {
-        DL_GPIO_clearPins(MOTOR_AIN_PORT, MOTOR_AIN1_PIN);
         DL_GPIO_setPins(MOTOR_AIN_PORT, MOTOR_AIN2_PIN);
+        DL_GPIO_clearPins(MOTOR_AIN_PORT, MOTOR_AIN1_PIN);
+    } else if (left_speed < 0) {
+        DL_GPIO_clearPins(MOTOR_AIN_PORT, MOTOR_AIN2_PIN);
+        DL_GPIO_setPins(MOTOR_AIN_PORT, MOTOR_AIN1_PIN);
         left_speed = -left_speed; // 转为正数用于PWM
     } else {
         DL_GPIO_clearPins(MOTOR_AIN_PORT, MOTOR_AIN1_PIN | MOTOR_AIN2_PIN);
@@ -258,11 +258,11 @@ static void motor_drive(int left_speed, int right_speed)
 
     // --- 控制右轮 (Motor B) ---
     if (right_speed > 0) {
-        DL_GPIO_setPins(MOTOR_BIN_PORT, MOTOR_BIN1_PIN);
-        DL_GPIO_clearPins(MOTOR_BIN_PORT, MOTOR_BIN2_PIN);
-    } else if (right_speed < 0) {
-        DL_GPIO_clearPins(MOTOR_BIN_PORT, MOTOR_BIN1_PIN);
         DL_GPIO_setPins(MOTOR_BIN_PORT, MOTOR_BIN2_PIN);
+        DL_GPIO_clearPins(MOTOR_BIN_PORT, MOTOR_BIN1_PIN);
+    } else if (right_speed < 0) {
+        DL_GPIO_clearPins(MOTOR_BIN_PORT, MOTOR_BIN2_PIN);
+        DL_GPIO_setPins(MOTOR_BIN_PORT, MOTOR_BIN1_PIN);
         right_speed = -right_speed;
     } else {
         DL_GPIO_clearPins(MOTOR_BIN_PORT, MOTOR_BIN1_PIN | MOTOR_BIN2_PIN);

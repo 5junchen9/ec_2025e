@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## Example Summary
 
 Empty project using DriverLib.
@@ -39,3 +40,10 @@ MSPM0 LaunchPad, please visit the [LP-MSPM0G3507 User's Guide](https://www.ti.co
 ## Example Usage
 
 Compile, load and run the example.
+=======
+# Welcome to GitHub Desktop!
+
+This is your README. READMEs are where you can communicate what your project is and how to use it.
+
+Write your name on line 6, save it, and then head back to GitHub Desktop.
+>>>>>>> cbf86017f04f672df2578b676d5a7c8e6deb3718

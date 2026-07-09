@@ -356,9 +356,7 @@ static void tracking_task(void)
         now_pos=current_pos;
     } else {
         is_line_detected = 0; 
-        DL_GPIO_setPins(GPIO_LED_PORT, GPIO_LED_LED_PIN);
-        DL_Common_delayCycles(CPUCLK_FREQ); 
-
+        DL_GPIO_setPins(GPIO_LED_PORT, GPIO_LED_LED_PIN); 
     }
 
     // 3. 更新历史记录 

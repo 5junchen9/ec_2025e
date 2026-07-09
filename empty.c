@@ -282,7 +282,8 @@ static uint8_t read_track_sensor(void)
     uint8_t sensor_val = 0;
     
     // 按位读取 X1 到 X8。请确保这里的宏与您 SysConfig 中的命名一致
-    if (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X1_PIN)) sensor_val |= (1 << 7); // 最左
+    //独热码 |
+    if (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X1_PIN)) sensor_val |= (1 << 7); // 最左，1000 0000 | 原来的值
     if (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X2_PIN)) sensor_val |= (1 << 6);
     if (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X3_PIN)) sensor_val |= (1 << 5);
     if (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X4_PIN)) sensor_val |= (1 << 4);

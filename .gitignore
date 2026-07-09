@@ -1,0 +1,28 @@
+﻿# CCS build output
+Debug/
+Release/
+
+# CCS generated temp files
+.xdchelp
+.config/
+.launches/
+
+# OS / editor
+.vscode/
+.DS_Store
+Thumbs.db
+
+# temp
+*.tmp
+*.log
+*.bak
+
+# binary outputs
+*.o
+*.obj
+*.out
+*.hex
+*.map
+*.bin
+*.elf
+*.lst

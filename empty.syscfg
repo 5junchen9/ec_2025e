@@ -1,0 +1,124 @@
+/**
+ * These arguments were used when this file was generated. They will be automatically applied on subsequent loads
+ * via the GUI or CLI. Run CLI with '--help' for additional information on how to override these arguments.
+ * @cliArgs --device "MSPM0G350X" --part "Default" --package "LQFP-64(PM)" --product "mspm0_sdk@2.10.00.04"
+ * @v2CliArgs --device "MSPM0G3507" --package "LQFP-64(PM)" --product "mspm0_sdk@2.10.00.04"
+ * @versions {"tool":"1.26.2+4477"}
+ */
+
+/**
+ * Import the modules used in this configuration.
+ */
+const GPIO   = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1  = GPIO.addInstance();
+const GPIO2  = GPIO.addInstance();
+const GPIO3  = GPIO.addInstance();
+const PWM    = scripting.addModule("/ti/driverlib/PWM", {}, false);
+const PWM1   = PWM.addInstance();
+const PWM2   = PWM.addInstance();
+const SYSCTL = scripting.addModule("/ti/driverlib/SYSCTL");
+
+/**
+ * Write custom configuration values to the imported modules.
+ */
+GPIO1.$name                              = "GPIO_BUTTON";
+GPIO1.port                               = "PORTB";
+GPIO1.associatedPins[0].assignedPin      = "21";
+GPIO1.associatedPins[0].direction        = "INPUT";
+GPIO1.associatedPins[0].internalResistor = "PULL_UP";
+GPIO1.associatedPins[0].$name            = "PIN_S2";
+GPIO1.associatedPins[0].pin.$assign      = "PB21";
+
+const Board = scripting.addModule("/ti/driverlib/Board", {}, false);
+
+GPIO2.$name                          = "GPIO_MOTOR";
+GPIO2.associatedPins.create(4);
+GPIO2.associatedPins[0].$name        = "AIN1";
+GPIO2.associatedPins[0].pin.$assign  = "PA10";
+GPIO2.associatedPins[1].assignedPort = "PORTA";
+GPIO2.associatedPins[1].assignedPin  = "1";
+GPIO2.associatedPins[1].$name        = "AIN2";
+GPIO2.associatedPins[1].pin.$assign  = "PA1";
+GPIO2.associatedPins[2].$name        = "BIN1";
+GPIO2.associatedPins[2].pin.$assign  = "PB10";
+GPIO2.associatedPins[3].$name        = "BIN2";
+GPIO2.associatedPins[3].pin.$assign  = "PB11";
+
+GPIO3.$name                         = "GPIO_TRACK";
+GPIO3.associatedPins.create(8);
+GPIO3.associatedPins[0].$name       = "X1";
+GPIO3.associatedPins[0].direction   = "INPUT";
+GPIO3.associatedPins[0].pin.$assign = "PA15";
+GPIO3.associatedPins[1].$name       = "X2";
+GPIO3.associatedPins[1].direction   = "INPUT";
+GPIO3.associatedPins[1].pin.$assign = "PA17";
+GPIO3.associatedPins[2].$name       = "X3";
+GPIO3.associatedPins[2].direction   = "INPUT";
+GPIO3.associatedPins[2].pin.$assign = "PB17";
+GPIO3.associatedPins[3].$name       = "X4";
+GPIO3.associatedPins[3].direction   = "INPUT";
+GPIO3.associatedPins[3].pin.$assign = "PB19";
+GPIO3.associatedPins[4].$name       = "X5";
+GPIO3.associatedPins[4].direction   = "INPUT";
+GPIO3.associatedPins[4].pin.$assign = "PA22";
+GPIO3.associatedPins[5].$name       = "X6";
+GPIO3.associatedPins[5].direction   = "INPUT";
+GPIO3.associatedPins[5].pin.$assign = "PA25";
+GPIO3.associatedPins[6].$name       = "X7";
+GPIO3.associatedPins[6].direction   = "INPUT";
+GPIO3.associatedPins[6].pin.$assign = "PB23";
+GPIO3.associatedPins[7].$name       = "X8";
+GPIO3.associatedPins[7].direction   = "INPUT";
+GPIO3.associatedPins[7].pin.$assign = "PA23";
+
+PWM1.$name                              = "PWM_MOTOR";
+PWM1.peripheral.$assign                 = "TIMG0";
+PWM1.PWM_CHANNEL_0.$name                = "ti_driverlib_pwm_PWMTimerCC0";
+PWM1.PWM_CHANNEL_0.dutyCycle            = 90;
+PWM1.PWM_CHANNEL_1.$name                = "ti_driverlib_pwm_PWMTimerCC1";
+PWM1.PWM_CHANNEL_1.dutyCycle            = 10;
+PWM1.ccp0PinConfig.$name                = "ti_driverlib_gpio_GPIOPinGeneric0";
+PWM1.ccp0PinConfig.direction            = scripting.forceWrite("OUTPUT");
+PWM1.ccp0PinConfig.hideOutputInversion  = scripting.forceWrite(false);
+PWM1.ccp0PinConfig.onlyInternalResistor = scripting.forceWrite(false);
+PWM1.ccp0PinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+PWM1.ccp1PinConfig.$name                = "ti_driverlib_gpio_GPIOPinGeneric1";
+PWM1.ccp1PinConfig.direction            = scripting.forceWrite("OUTPUT");
+PWM1.ccp1PinConfig.hideOutputInversion  = scripting.forceWrite(false);
+PWM1.ccp1PinConfig.onlyInternalResistor = scripting.forceWrite(false);
+PWM1.ccp1PinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+
+PWM2.$name                              = "PWM_SERVO";
+PWM2.timerCount                         = 32000;
+PWM2.clockPrescale                      = 20;
+PWM2.peripheral.$assign                 = "TIMG6";
+PWM2.peripheral.ccp0Pin.$assign         = "PA29";
+PWM2.peripheral.ccp1Pin.$assign         = "PA30";
+PWM2.PWM_CHANNEL_0.$name                = "ti_driverlib_pwm_PWMTimerCC2";
+PWM2.PWM_CHANNEL_0.ccValue              = 32000;
+PWM2.PWM_CHANNEL_1.$name                = "ti_driverlib_pwm_PWMTimerCC3";
+PWM2.PWM_CHANNEL_1.ccValue              = 32000;
+PWM2.ccp0PinConfig.$name                = "ti_driverlib_gpio_GPIOPinGeneric2";
+PWM2.ccp0PinConfig.direction            = scripting.forceWrite("OUTPUT");
+PWM2.ccp0PinConfig.hideOutputInversion  = scripting.forceWrite(false);
+PWM2.ccp0PinConfig.onlyInternalResistor = scripting.forceWrite(false);
+PWM2.ccp0PinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+PWM2.ccp1PinConfig.$name                = "ti_driverlib_gpio_GPIOPinGeneric3";
+PWM2.ccp1PinConfig.direction            = scripting.forceWrite("OUTPUT");
+PWM2.ccp1PinConfig.hideOutputInversion  = scripting.forceWrite(false);
+PWM2.ccp1PinConfig.onlyInternalResistor = scripting.forceWrite(false);
+PWM2.ccp1PinConfig.passedPeripheralType = scripting.forceWrite("Digital");
+
+SYSCTL.forceDefaultClkConfig = true;
+
+/**
+ * Pinmux solution for unlocked pins/peripherals. This ensures that minor changes to the automatic solver in a future
+ * version of the tool will not impact the pinmux you originally saw.  These lines can be completely deleted in order to
+ * re-solve from scratch.
+ */
+Board.peripheral.$suggestSolution          = "DEBUGSS";
+Board.peripheral.swclkPin.$suggestSolution = "PA20";
+Board.peripheral.swdioPin.$suggestSolution = "PA19";
+PWM1.peripheral.ccp0Pin.$suggestSolution   = "PA12";
+PWM1.peripheral.ccp1Pin.$suggestSolution   = "PA13";
+SYSCTL.peripheral.$suggestSolution         = "SYSCTL";

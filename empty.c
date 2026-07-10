@@ -192,7 +192,7 @@
 /* ================= 宏定义区 ================= */
 #define MOTOR_PWM_PERIOD       (1000U)
 #define BASE_SPEED             (30)  // 小车直线行驶的基础占空比 (0-100)
-#define TURN_SPEED             (10)  // 丢线原地旋转时的速度
+#define TURN_SPEED             (30)  // 丢线原地旋转时的速度
 
 // /* 右轮 Motor A 引脚定义 (参考之前的配置) */
 #define MOTOR_AIN_PORT         (GPIOA)
@@ -290,7 +290,7 @@ static void motor_drive(int left_speed, int right_speed)
  */
 static uint8_t read_track_sensor(void)
 {
-    uint8_t sensor_val = 0;
+    uint8_t sensor_val = 00000000;
     g_track_x1_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X1_PIN) ? 1 : 0);
     g_track_x2_level = (DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X2_PIN) ? 1 : 0);
     g_track_x3_level = (DL_GPIO_readPins(GPIOB, GPIO_TRACK_X3_PIN) ? 1 : 0);
@@ -303,13 +303,13 @@ static uint8_t read_track_sensor(void)
     // 按位读取 X1 到 X8。请确保这里的宏与您 SysConfig 中的命名一致
     //独热码 |
     if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X1_PIN)) sensor_val |= (1 << 7); // 最左，1000 0000 | 原来的值
-    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X2_PIN)) sensor_val |= (1 << 6);
-    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X3_PIN)) sensor_val |= (1 << 5);
-    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X4_PIN)) sensor_val |= (1 << 4);
-    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X5_PIN)) sensor_val |= (1 << 3);
-    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X6_PIN)) sensor_val |= (1 << 2);
-    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X7_PIN)) sensor_val |= (1 << 1);
-    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X8_PIN)) sensor_val |= (1 << 0); // 最右
+    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X2_PIN)) sensor_val |= (1 << 6); // 0100 0000
+    if (!DL_GPIO_readPins(GPIOB, GPIO_TRACK_X3_PIN)) sensor_val |= (1 << 5); // 0010 0000
+    if (!DL_GPIO_readPins(GPIOB, GPIO_TRACK_X4_PIN)) sensor_val |= (1 << 4); // 0001 0000
+    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X5_PIN)) sensor_val |= (1 << 3); // 0000 1000
+    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X6_PIN)) sensor_val |= (1 << 2); // 0000 0100
+    if (!DL_GPIO_readPins(GPIOB, GPIO_TRACK_X7_PIN)) sensor_val |= (1 << 1); // 0000 0010
+    if (!DL_GPIO_readPins(GPIO_TRACK_PORT, GPIO_TRACK_X8_PIN)) sensor_val |= (1 << 0); // 最右, 0000 0001
 
     return sensor_val;
 }

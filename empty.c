@@ -42,7 +42,7 @@
 /* ================= 宏定义区 ================= */
 #define MOTOR_PWM_PERIOD       (1000U)
 #define BASE_SPEED             (30)  // 小车直线行驶的基础占空比 (0-100)
-#define TURN_SPEED             (20)  // 丢线原地旋转时的速度
+#define TURN_SPEED             (40)  // 丢线原地旋转时的速度
 
 // /* 右轮 Motor A 引脚定义 (参考之前的配置) */
 #define MOTOR_AIN_PORT         (GPIOA)
@@ -224,12 +224,13 @@ static void tracking_task(void)
         int right_pwm = BASE_SPEED - turn_error;
 
         motor_drive(left_pwm, right_pwm);
-    } else {
+    } 
+    else {
         // 如果刚刚丢线前，车体偏右（黑线在左，负数），则往左找线
         if (last_line_pos < 0) {
             while(!is_line_detected)
             {
-                motor_drive(-15, TURN_SPEED);
+                motor_drive(0, TURN_SPEED);
                     for (int i = 0; i < 8; i++) {
                         if (read_track_sensor() & (1 << (7 - i))) {
                             is_line_detected=1;
@@ -243,7 +244,7 @@ static void tracking_task(void)
         else{
             while(!is_line_detected)
             {
-                motor_drive(TURN_SPEED, -15);
+                motor_drive(TURN_SPEED, 0);
                     for (int i = 0; i < 8; i++) {
                         if (read_track_sensor() & (1 << (7 - i))) {
                             is_line_detected=1;
@@ -302,4 +303,5 @@ int main(void)
             set_angle(270, 1);
         }
     }
+
 }

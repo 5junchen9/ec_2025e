@@ -236,30 +236,11 @@ static void tracking_task(void)
     else {
         // 如果刚刚丢线前，车体偏右（黑线在左，负数），则往左找线
         if (last_line_pos < 0) {
-            while(!is_line_detected)
-            {
                 motor_drive(1, TURN_SPEED);
-                    for (int i = 0; i < 8; i++) {
-                        if (read_track_sensor() & (1 << (7 - i))) {
-                            is_line_detected=1;
-                            break;
-                        }
-                    }
-            }
-
             }
         // 如果刚刚丢线前，车体偏左（黑线在右，正数），则往右找线
         else{
-            while(!is_line_detected)
-            {
-                motor_drive(TURN_SPEED, 1);
-                    for (int i = 0; i < 8; i++) {
-                        if (read_track_sensor() & (1 << (7 - i))) {
-                            is_line_detected=1;
-                            break;
-                        }
-                    }
-            }
+             motor_drive(TURN_SPEED, 1);
             }
         }
 }

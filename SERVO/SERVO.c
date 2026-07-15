@@ -1,8 +1,8 @@
 #include "SERVO.h"
 
 uint32_t ori_count_compare_value = 32000;
-uint32_t max_angle0 = 180;
-uint32_t max_angle1 = 360;
+float max_angle0 = 180.0f;
+float max_angle1 = 270.0f;
 
 
 
@@ -25,10 +25,10 @@ void set_PWM(float duty, uint32_t channel)
   * @brief  将角度转换为PWM
   */
 
-void set_angle(uint32_t angle, uint32_t motor_num)
+void set_angle(float angle, uint8_t motor_num)
 {
-    uint32_t max_angle;
-    uint32_t channel;
+    float max_angle;
+    uint8_t channel;
 
     if (motor_num == 0) {
         max_angle = max_angle0;
@@ -40,7 +40,16 @@ void set_angle(uint32_t angle, uint32_t motor_num)
         return;
     }
 
-    if (angle > max_angle) {
+    if (motor_num == 1) {
+        while (angle < 0.0f) {
+            angle += max_angle;
+        }
+        while (angle >= max_angle) {
+            angle -= max_angle;
+        }
+    } else if (angle < 0.0f) {
+        angle = 0.0f;
+    } else if (angle > max_angle) {
         angle = max_angle;
     }
 

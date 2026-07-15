@@ -1,43 +1,78 @@
 #include "PID.h"
 
-// 循迹 PD 参数 (默认值，可在 main 中被初始化覆盖)
-float Kp_Track = 0.8f;  // 比例系数 (控制转向力度)
-float Kd_Track = 0.5f;  // 微分系数 (控制阻尼，防止画龙)
+// 循迹 PID 参数 (默认值，可在 main 中被初始化覆盖)
+float Kp_dx = 0.8f;  // 比例系数 (控制转向力度)
+float Ki_dx = 1.0f;  // 积分系数
+float Kd_dx = 0.5f;  // 微分系数 (控制阻尼，防止画龙)
 
-int Err_Track = 0;      // 当前误差
-int LastErr_Track = 0;  // 上一次误差
-int Output_Track = 0;   // PD计算出的最终转向PWM输出
-int max_out = 70;       // 输出限幅最大值 (防止一侧轮子反转太猛)
+float Kp_dy = 0.8f;  // 比例系数 (控制转向力度)
+float Ki_dy = 1.0f;  // 积分系数
+float Kd_dy = 0.5f;  // 微分系数 (控制阻尼，防止画龙)
+
+
+static float Last_dx = 0.0f;  // 上一次误差
+static float Last_dy = 0.0f;  // 上一次误差
+float Output_dx = 0.0f;   // PID计算出的最终dx转向PWM输出
+float Output_dy = 0.0f;   // 
+static float integer_dx = 0.0f;
+static float integer_dy = 0.0f;
 
 /**
-  * @brief  初始化循迹PD参数
+  * @brief  初始化循迹PID参数
+  *         输入Kp，Ki，Kd，输出为空
   */
-void Pid_Track_Init(float kp, float kd)
+void Pid_Servo_Init(
+    float kp_dx,
+    float ki_dx,
+    float kd_dx,
+    float kp_dy,
+    float ki_dy,
+    float kd_dy
+)
 {
-    Kp_Track = kp;
-    Kd_Track = kd;
-    Err_Track = 0;
-    LastErr_Track = 0;
-    Output_Track = 0;
+    Kp_dx = kp_dx;
+    Ki_dx = ki_dx;
+    Kd_dx = kd_dx;
+
+    Kp_dy = kp_dy;
+    Ki_dy = ki_dy;
+    Kd_dy = kd_dy;
+
+    Pid_Servo_Reset();
 }
 
 /**
-  * @brief  循迹 PD 核心计算函数 (无 I 积分)
-  * @param  actual_pos: 当前灰度传感器计算出的黑线重心位置
+ * @brief 清除 PID 状态
+ */
+void Pid_Servo_Reset(void)
+{
+    Last_dx = 0;
+    Last_dy = 0;
+
+    integer_dx = 0;
+    integer_dy = 0;
+
+    Output_dx = 0;
+    Output_dy = 0;
+}
+
+/**
+  * @brief  循迹 PID 核心计算函数 
+  * @param  dx
+  * @param  dy
   */
-void Pid_Track_Update(int actual_pos)
+void Pid_Servo_Update(int16_t dx,int16_t dy)
 {
     // 我们的目标是让黑线在正中间，所以 Target = 0
-    Err_Track = 0 - actual_pos;
-    
-    // PD 核心公式：比例项 + 微分项
+    // PID 核心公式：比例项 + 微分项
     // 微分项 (Err_Track - LastErr_Track) 用于预测偏差趋势，起阻尼防抖作用
-    Output_Track = (int)((Kp_Track * Err_Track) + (Kd_Track * (Err_Track - LastErr_Track)));
-    
+    integer_dx = integer_dx + (float)dx;
+    integer_dy = integer_dy + (float)dy;
+    Output_dx = (float)( Kp_dx * dx + Ki_dx * integer_dx + Kd_dx * (dx - Last_dx ));
+    Output_dy = (float)( Kp_dy * dy + Ki_dy * integer_dy + Kd_dx * (dy - Last_dy ));
+
     // 更新上一次偏差
-    LastErr_Track = Err_Track;
-    
-    // 输出限幅保护
-    if (Output_Track > max_out) Output_Track = max_out;
-    if (Output_Track < -max_out) Output_Track = -max_out;
+    Last_dx = dx ;
+    Last_dy = dy ;
+
 }

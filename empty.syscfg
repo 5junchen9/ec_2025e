@@ -122,7 +122,12 @@ PWM2.ccp1PinConfig.passedPeripheralType = scripting.forceWrite("Digital");
 SYSCTL.forceDefaultClkConfig = true;
 
 UART1.$name                            = "UART_OPENMV";
-UART1.profile                          = "CONFIG_PROFILE_1";
+UART1.enableFIFO                       = true;
+UART1.rxFifoThreshold                  = "DL_UART_RX_FIFO_LEVEL_ONE_ENTRY";
+UART1.enableDMARX                      = false;
+UART1.enableDMATX                      = false;
+UART1.enableInternalLoopback           = false;
+UART1.targetBaudRate                   = 115200;
 UART1.peripheral.rxPin.$assign         = "PA13";
 UART1.txPinConfig.$name                = "ti_driverlib_gpio_GPIOPinGeneric4";
 UART1.txPinConfig.direction            = scripting.forceWrite("OUTPUT");

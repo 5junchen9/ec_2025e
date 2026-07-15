@@ -85,8 +85,14 @@ volatile uint8_t g_track_x8_level = 0;
 volatile int is_line_detected = 0;
 volatile int active_count=0;
 
-volatile float servo_x = 22.5f;
-volatile float servo_y = 31.75f;
+volatile float servo_x = 0.5f;
+volatile float servo_y = 105.0f;
+
+volatile int16_t dx = 0;                                                                                                                             
+volatile int16_t dy = 0;
+volatile uint8_t data = 0;
+volatile uint32_t uart_rx_raw = 0;
+volatile uint32_t uart_rx_error = 0;
 /* ================= 电机底层驱动 ================= */
 static void motor_gpio_init(void)
 {
@@ -243,6 +249,7 @@ static void tracking_task(void)
              motor_drive(TURN_SPEED, 1);
             }
         }
+    DL_Common_delayCycles(CPUCLK_FREQ / 1000); 
 }
 
 
@@ -252,8 +259,7 @@ static void tracking_task(void)
  */
  static void process_servo_packet(const uint8_t *packet)                                                                                     
   {                                                                                                                                           
-      int16_t dx;                                                                                                                             
-      int16_t dy;                                                                                                                             
+                                                                                                                                   
       /*字节下标    数据        含义
 0           0x2C        帧头
 1           0x0A        dx 低字节
@@ -262,36 +268,36 @@ static void tracking_task(void)
 4           0xFF        dy 高字节
 5           0x5B        帧尾*/                                                                                                                  
       // 按小端序还原两个有符号 short                                                                                                         
-      dx = (int16_t)((uint16_t)packet[1] |                                                                                                    
+      dx = (int16_t)((uint16_t)packet[1] |
                      ((uint16_t)packet[2] << 8));                                                                                             
                                                                                                                                               
-      dy = (int16_t)((uint16_t)packet[3] |                                                                                                    
+      dy = (int16_t)((uint16_t)packet[3] |
                      ((uint16_t)packet[4] << 8));                                                                                             
                                                                                                           
       if(!is_line_detected && turn_index ==0){
-            servo_x += 90;
+            servo_x -= 90;
             turn_index =1;
         }        
  //y轴编号0                                                                                            
       if (dy < 0) {                                                                                                                           
-          servo_y += 5.0f;                                                                                                                    
+          servo_y -= 5.0f;                                                                                                                    
           set_angle(servo_y, 0);                                                                                                              
       } else if (dy > 0) {                                                                                                                    
-          servo_y -= 5.0f;                                                                                                                    
+          servo_y += 5.0f;                                                                                                                    
           set_angle(servo_y, 0);                                                                                                              
       }                                                                                                                                       
  //x轴编号1                                                                                                                                    
       if (dx < 0) {                                                                                                                           
-          servo_x += 5.0f;                                                                                                                    
+          servo_x += 10.0f;                                                                                                                    
           set_angle(servo_x, 1);                                                                                                              
       } else if (dx > 0) {                                                                                                                    
-          servo_x -= 5.0f;                                                                                                                    
+          servo_x -= 10.0f;                                                                                                                    
           set_angle(servo_x, 1);                                                                                                              
       }                                                                                                                                       
   }
 
 /** 
-* @brief  云台追踪主函数
+* @brief  云台读取函数
 */
 static void servo_tracking(void)                                                                                                            
   {                                                                                                                                           
@@ -299,7 +305,12 @@ static void servo_tracking(void)
       static uint8_t packet[UART_PACKET_SIZE];                                                                                                
                                                                                                                                               
       while (!DL_UART_isRXFIFOEmpty(UART_OPENMV_INST)) {                                                                                      
-          uint8_t data = DL_UART_receiveData(UART_OPENMV_INST);                                                                               
+          uart_rx_raw = UART_OPENMV_INST->RXDATA;
+          data = (uint8_t)(uart_rx_raw & 0xFFU);
+          uart_rx_error = uart_rx_raw & (DL_UART_ERROR_FRAMING |
+                                         DL_UART_ERROR_PARITY |
+                                         DL_UART_ERROR_BREAK |
+                                         DL_UART_ERROR_OVERRUN);
                                                                                                                                               
           if (index == 0) {                                                                                                                   
               if (data == 0x2C) {                                                                                                             
@@ -308,16 +319,19 @@ static void servo_tracking(void)
           } else {                                                                                                                            
               packet[index++] = data;                                                                                                         
                                                                                                                                               
-              if (index == UART_PACKET_SIZE) {                                                                                                
+              if (index >= UART_PACKET_SIZE) {                                                                                                
                   index = 0;                                                                                                                  
                                                                                                                                               
                   if (packet[5] == 0x5B) {                                                                                                    
-                      process_servo_packet(packet);                                                                                           
-                  }                                                                                                                           
+                      process_servo_packet(packet);                                                                                          
+                  }
+                                                                                                                                           
               }                                                                                                                               
           }                                                                                                                                   
       }                                                                                                                                       
   }  
+
+
 
 
 /* ================= 主函数 ================= */
@@ -339,22 +353,23 @@ int main(void)
     motor_drive(0, 0); // 初始停止
     DL_TimerG_startCounter(PWM_MOTOR_INST);
 
-    //舵机定时器
+    //启动舵机定时器
     DL_TimerG_startCounter(PWM_SERVO_INST);
 
+    servo_x = 0.5f;
+    servo_y = 80.0f;
     // 可选：等待发车指令 (比如按键按下)，此处直接延时后启动
     // DL_Common_delayCycles(CPUCLK_FREQ * 1); 
-    while(DL_GPIO_readPins(GPIO_BUTTON_PORT,GPIO_BUTTON_PIN_S2_PIN));
+//    while(DL_GPIO_readPins(GPIO_BUTTON_PORT,GPIO_BUTTON_PIN_S2_PIN));
 
+    set_angle(servo_y, 0);
+    set_angle(servo_x, 1);
     while (1) {
         // 主循环中不断执行循迹逻辑
         tracking_task();
         // 云台循迹
         servo_tracking();
         // 适当的小延时，防止防抖不足或系统过载 (约1ms)
-        DL_Common_delayCycles(CPUCLK_FREQ / 1000); 
-
 
     }
-
 }

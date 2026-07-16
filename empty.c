@@ -283,7 +283,7 @@ static void tracking_task(void)
       if(dx <= 1 && dx >= -1) dx = 0;
       if(dy <= 5 && dy >= -5) dy = 0; 
       if(!is_line_detected && turn_index ==0){
-            servo_x -= 75;
+            servo_x -= 80;
             turn_index =1;
     }                                                                                                                                 
       camera_dx = dx;                                                                                                                                            
@@ -309,7 +309,7 @@ static void servo_pid_task(void)
       Pid_Servo_Update(dx, dy);                                                                                                                                 
      //y轴编号0                                                                                                                                                            
       servo_y += Output_dy;                                                                                                                                     
-      set_angle(servo_y, 0);                                                                                                                                    
+      set_angle(servo_y - 5, 0);                                                                                                                                    
      //x轴编号1                                                                                                                                                           
       servo_x -= Output_dx;                                                                                                                                     
       set_angle(servo_x, 1);                                                                                                                                    
@@ -382,8 +382,8 @@ int main(void)
     DL_TimerG_startCounter(PWM_SERVO_INST);
 
     servo_x = 160.0f;
-    servo_y = 77.0f;
-    Pid_Servo_Init(0.05f, 0.0f , 0.0f ,0.06f ,0.0f ,0.0f);
+    servo_y = 75.0f;
+    Pid_Servo_Init(0.051f, 0.0f , 0.0f ,0.025f ,0.0f ,0.0f);
     // 可选：等待发车指令 (比如按键按下)，此处直接延时后启动
     // DL_Common_delayCycles(CPUCLK_FREQ * 1); 
     while(DL_GPIO_readPins(GPIO_BUTTON_PORT,GPIO_BUTTON_PIN_S2_PIN));

@@ -86,10 +86,16 @@ volatile uint8_t g_track_x8_level = 0;
 volatile int is_line_detected = 0;
 volatile int active_count=0;
 
+/* ==== 舵机 ====*/
 volatile float servo_x = 135.0f;
 volatile float servo_y = 105.0f;
 
+/* ====UART ====*/
 volatile uint32_t uart_rx_raw = 0;
+volatile int16_t camera_dx = 0;                                                                                                                               
+volatile int16_t camera_dy = 0;                                                                                                                               
+volatile uint8_t camera_data_valid = 0; //是否读入的标志
+volatile uint8_t pid_update_due = 0;//中断函数
 /* ================= 电机底层驱动 ================= */
 static void motor_gpio_init(void)
 {
@@ -246,52 +252,69 @@ static void tracking_task(void)
              motor_drive(TURN_SPEED, 1);
             }
         }
-    DL_Common_delayCycles(CPUCLK_FREQ / 1000); 
+
 }
 
 
 /*===================舵机+UART=====================*/
 /**
- * @brief 数据解析函数+云台追踪
- */
- static void process_servo_packet(const uint8_t *packet)                                                                                     
-  {                                                                                                                                           
-                                                                                                                                   
-      /*字节下标    数据        含义
+ * @brief 数据解析函数
+ */      
+ /*字节下标    数据        含义
 0           0x2C        帧头
 1           0x0A        dx 低字节
 2           0x00        dx 高字节
 3           0xFD        dy 低字节
 4           0xFF        dy 高字节
 5           0x5B        帧尾*/                                                                                                                  
-      // 按小端序还原两个有符号 short                                                                                                         
-     int16_t dx = (int16_t)((uint16_t)packet[1] |
-                     ((uint16_t)packet[2] << 8));                                                                                             
-                                                                                                                                              
-      int16_t dy = (int16_t)((uint16_t)packet[3] |
-                     ((uint16_t)packet[4] << 8));                                                                                             
+      // 按小端序还原两个有符号 short  
+ static void process_servo_packet(const uint8_t *packet)                                                                                                       
+  {                                                                                                                                                             
+      int16_t dx;                                                                                                                                               
+      int16_t dy;                                                                                                                                               
+                                                                                                                                                                
+      dx = (int16_t)((uint16_t)packet[1] |                                                                                                                      
+                     ((uint16_t)packet[2] << 8));                                                                                                               
+                                                                                                                                                                
+      dy = (int16_t)((uint16_t)packet[3] |                                                                                                                      
+                     ((uint16_t)packet[4] << 8));                                                                                                               
 
-      if (dx > -3 && dx < 3) dx = 0;
-      if (dy > -3 && dy < 3) dy = 0;
-      Pid_Servo_Update(dx, dy);
-                                                                                                           
-      if(!is_line_detected && turn_index ==0){
-//            servo_x -= 90.0f;
-            turn_index = 1;
-        }        
- //y轴编号0                                                                                            
-          servo_y += Output_dy;                                                                                                        
-          set_angle(servo_y, 0);                                                                                                              
-                                                                                                                                           
- //x轴编号1                                                                                                                                    
-          servo_x -= Output_dx;                                                                                                            
-          set_angle(servo_x, 1);                                                                                                              
-                                                                                                                                           
+      if(dx <= 3 && dx >= -3) dx = 0;
+      if(dy <= 3 && dy >= -3) dy = 0;                                                                                                                              
+      camera_dx = dx;                                                                                                                                            
+      camera_dy = dy;                                                                                                                                           
+      camera_data_valid = 1U;                                                                                                                                   
   }
 
-/** 
-* @brief  云台读取函数
-*/
+/**
+ * @brief 舵机+pid
+ */ 
+static void servo_pid_task(void)                                                                                                                              
+  {                                                                                                                                                             
+      int16_t dx;                                                                                                                                               
+      int16_t dy;                                                                                                                                               
+                                                                                                                                                                
+      if (camera_data_valid == 0U) {                                                                                                                            
+          return;
+      }                                                                                                                                                         
+                                                                                                                                                                
+      dx = camera_dx;                                                                                                                                           
+      dy = camera_dy;                                                                                                                                           
+                                                                                                                                                                
+      Pid_Servo_Update(dx, dy);                                                                                                                                 
+     //y轴编号0                                                                                                                                                            
+      servo_y += Output_dy;                                                                                                                                     
+      set_angle(servo_y, 0);                                                                                                                                    
+     //x轴编号1                                                                                                                                                           
+      servo_x -= Output_dx;                                                                                                                                     
+      set_angle(servo_x, 1);                                                                                                                                    
+  }
+
+
+
+ /** 
+ * @brief  云台读取函数
+ */
 static void servo_tracking(void)                                                                                                            
   {                                                                                                                                           
       static uint8_t index = 0;                                                                                                               
@@ -320,6 +343,14 @@ static void servo_tracking(void)
   }  
 
 
+/*==========中断函数==========*/
+ /** 
+ * @brief  舵机中断函数
+ */
+void SysTick_Handler(void)                                                                                                                                    
+  {                                                                                                                                                             
+      pid_update_due = 1U;                                                                                                                                       
+  }
 
 
 /* ================= 主函数 ================= */
@@ -336,6 +367,7 @@ int main(void)
     SYSCFG_DL_init();
     motor_gpio_init();
     track_gpio_init();
+    DL_SYSTICK_enable();
     // 启动PWM定时器
     DL_TimerG_setLoadValue(PWM_MOTOR_INST, MOTOR_PWM_PERIOD);
     motor_drive(0, 0); // 初始停止
@@ -346,7 +378,7 @@ int main(void)
 
     servo_x = 180.0f;
     servo_y = 80.0f;
-    Pid_Servo_Init(1.0f, 0.0f , 0.0f ,0.3f ,0.0f ,0.0f);
+    Pid_Servo_Init(0.05f, 0.0f , 0.0f ,0.06f ,0.0f ,0.0f);
     // 可选：等待发车指令 (比如按键按下)，此处直接延时后启动
     // DL_Common_delayCycles(CPUCLK_FREQ * 1); 
     while(DL_GPIO_readPins(GPIO_BUTTON_PORT,GPIO_BUTTON_PIN_S2_PIN));
@@ -358,7 +390,10 @@ int main(void)
         tracking_task();
         // 云台循迹
         servo_tracking();
-        // 适当的小延时，防止防抖不足或系统过载 (约1ms)
-
+        
+        if(pid_update_due){
+            pid_update_due = 0U;
+            servo_pid_task();
+        }
     }
 }

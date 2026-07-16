@@ -44,7 +44,7 @@
 #include "PID/PID.h"
 /* ================= 宏定义区 ================= */
 #define MOTOR_PWM_PERIOD       (1000U)
-#define BASE_SPEED             (30)  // 小车直线行驶的基础占空比 (0-100)
+#define BASE_SPEED             (20)  // 小车直线行驶的基础占空比 (0-100)
 #define TURN_SPEED             (30)  // 丢线原地旋转时的速度
 
 // /* 右轮 Motor A 引脚定义 (参考之前的配置) */
@@ -73,7 +73,7 @@
 // 记录上一次检测到黑线的位置 (负数偏左，正数偏右，0为居中)
 static int last_line_pos = 0; 
 volatile int now_pos=0;
-uint8_t turn_index = 0;
+static uint8_t turn_index = 0;
 /* ===== 灰度传感器调试变量，给 Watch 看 ===== */
 volatile uint8_t g_track_x1_level = 0;
 volatile uint8_t g_track_x2_level = 0;
@@ -89,6 +89,7 @@ volatile int active_count=0;
 /* ==== 舵机 ====*/
 volatile float servo_x = 135.0f;
 volatile float servo_y = 105.0f;
+
 
 /* ====UART ====*/
 volatile uint32_t uart_rx_raw = 0;
@@ -279,8 +280,12 @@ static void tracking_task(void)
       dy = (int16_t)((uint16_t)packet[3] |                                                                                                                      
                      ((uint16_t)packet[4] << 8));                                                                                                               
 
-      if(dx <= 3 && dx >= -3) dx = 0;
-      if(dy <= 3 && dy >= -3) dy = 0;                                                                                                                              
+      if(dx <= 1 && dx >= -1) dx = 0;
+      if(dy <= 5 && dy >= -5) dy = 0; 
+      if(!is_line_detected && turn_index ==0){
+            servo_x -= 75;
+            turn_index =1;
+    }                                                                                                                                 
       camera_dx = dx;                                                                                                                                            
       camera_dy = dy;                                                                                                                                           
       camera_data_valid = 1U;                                                                                                                                   
@@ -376,8 +381,8 @@ int main(void)
     //启动舵机定时器
     DL_TimerG_startCounter(PWM_SERVO_INST);
 
-    servo_x = 180.0f;
-    servo_y = 80.0f;
+    servo_x = 160.0f;
+    servo_y = 77.0f;
     Pid_Servo_Init(0.05f, 0.0f , 0.0f ,0.06f ,0.0f ,0.0f);
     // 可选：等待发车指令 (比如按键按下)，此处直接延时后启动
     // DL_Common_delayCycles(CPUCLK_FREQ * 1); 

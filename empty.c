@@ -45,7 +45,7 @@
 /* ================= 宏定义区 ================= */
 #define MOTOR_PWM_PERIOD       (1000U)
 #define BASE_SPEED             (20)  // 小车直线行驶的基础占空比 (0-100)
-#define TURN_SPEED             (30)  // 丢线原地旋转时的速度
+#define TURN_SPEED             (40)  // 丢线原地旋转时的速度
 
 // /* 右轮 Motor A 引脚定义 (参考之前的配置) */
 #define MOTOR_AIN_PORT         (GPIOA)
@@ -281,10 +281,11 @@ static void tracking_task(void)
                      ((uint16_t)packet[4] << 8));                                                                                                               
 
       if(dx <= 1 && dx >= -1) dx = 0;
-      if(dy <= 5 && dy >= -5) dy = 0; 
+      if(dy <= 7 && dy >= -7) dy = 0; 
       if(!is_line_detected && turn_index ==0){
             servo_x -= 80;
             turn_index =1;
+            Pid_Servo_Init(0.06f, 0.0f , 0.0f ,0.03f ,0.0f ,0.0f);
     }                                                                                                                                 
       camera_dx = dx;                                                                                                                                            
       camera_dy = dy;                                                                                                                                           

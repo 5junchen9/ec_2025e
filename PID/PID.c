@@ -69,7 +69,7 @@ void Pid_Servo_Update(int16_t dx,int16_t dy)
     integer_dx = integer_dx + (float)dx;
     integer_dy = integer_dy + (float)dy;
     Output_dx = (float)( Kp_dx * dx + Ki_dx * integer_dx + Kd_dx * (dx - Last_dx ));
-    Output_dy = (float)( Kp_dy * dy + Ki_dy * integer_dy + Kd_dx * (dy - Last_dy ));
+    Output_dy = (float)( Kp_dy * dy + Ki_dy * integer_dy + Kd_dy * (dy - Last_dy ));
 
     // 更新上一次偏差
     Last_dx = dx ;

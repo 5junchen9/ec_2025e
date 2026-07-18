@@ -70,14 +70,13 @@
 //UART数组大小（单位Byte）
 #define UART_PACKET_SIZE         6
 
-//车辆转弯舵机协同精度：turn_servo_index/51347.7*180°,例如10000约等于18°
-#define qei_turn_servo_index         10000.0f
+//车辆转弯舵机协同精度：turn_servo_index/51347.7*90°,例如10000约等于18°
+#define qei_turn_servo_index         4000.0f
 #define qei_turn_servo_precision     500.0f//允许误差范围
 /* ================= 全局变量区 ================= */
 // 记录上一次检测到黑线的位置 (负数偏左，正数偏右，0为居中)
 static int last_line_pos = 0; 
 volatile int now_pos=0;
-static uint8_t turn_index = 0;
 /* ===== 灰度传感器调试变量，给 Watch 看 ===== */
 volatile uint8_t g_track_x1_level = 0;
 volatile uint8_t g_track_x2_level = 0;
@@ -240,12 +239,12 @@ static void tracking_task(void)
     // 3. 更新历史记录 
     if (is_line_detected) {
         last_line_pos = current_pos;
-        turn_index = 0;
+        qei_right_count_bias = 0;
     }
     // 4. 执行电机动作xc
     if (is_line_detected) {
         // --- 正常循迹 (在黑线上) ---
-        int turn_error = (current_pos * 8) / 15; // 转向灵敏度系数，可微调
+        int turn_error = (current_pos * 8) / 20; // 转向灵敏度系数，可微调
         
         int left_pwm  = BASE_SPEED + turn_error; 
         int right_pwm = BASE_SPEED - turn_error;
@@ -257,7 +256,8 @@ static void tracking_task(void)
         if(qei_right_count_bias <qei_turn_servo_precision + qei_turn_servo_index
             &&qei_right_count_bias > qei_turn_servo_index - qei_turn_servo_precision){
                 qei_right_count_bias = 0;
-                servo_x -= qei_turn_servo_index/51347.7*180 ;
+                servo_x -= qei_turn_servo_index / 51347.7 * 110;
+                set_angle(servo_x, 1);
             }
         // 如果刚刚丢线前，车体偏右（黑线在左，负数），则往左找线
         if (last_line_pos < 0) {
@@ -296,12 +296,8 @@ static void tracking_task(void)
                      ((uint16_t)packet[4] << 8));                                                                                                               
 
       if(dx <= 1 && dx >= -1) dx = 0;
-      if(dy <= 7 && dy >= -7) dy = 0; 
-//      if(!is_line_detected && turn_index ==0){
-//            servo_x -= 80;
-//            turn_index =1;
-//            Pid_Servo_Init(0.06f, 0.0f , 0.0f ,0.03f ,0.0f ,0.0f);
-//    }                                                                                                                                 
+      if(dy <= 10 && dy >= -10) dy = 0; 
+
       camera_dx = dx;                                                                                                                                            
       camera_dy = dy;                                                                                                                                           
       camera_data_valid = 1U;                                                                                                                                   
@@ -325,7 +321,7 @@ static void servo_pid_task(void)
       Pid_Servo_Update(dx, dy);                                                                                                                                 
      //y轴编号0                                                                                                                                                            
       servo_y += Output_dy;                                                                                                                                     
-      set_angle(servo_y - 5, 0);                                                                                                                                    
+      set_angle(servo_y , 0);                                                                                                                                    
      //x轴编号1                                                                                                                                                           
       servo_x -= Output_dx;                                                                                                                                     
       set_angle(servo_x, 1);                                                                                                                                    
@@ -373,7 +369,17 @@ void SysTick_Handler(void)
       pid_update_due = 1U;                                                                                                                                       
   }
 
-
+/* ========= qei判断函数 ========*/
+ /* ==== QEI ====*/
+void qei_servo_adjust(){
+    uint16_t qei_right_count_temp = qei_right_count;
+    qei_right_count = (uint16_t)DL_TimerG_getTimerCount(QEI_RIGHT_INST);                                                                                                          
+    qei_right_dir = DL_TimerG_getQEIDirection(QEI_RIGHT_INST);   
+    if(!is_line_detected){
+        uint16_t delta_qei_right_count = fabs((double)(qei_right_count_temp - qei_right_count)); 
+        qei_right_count_bias += delta_qei_right_count ;
+    }
+}
 /* ================= 主函数 ================= */
 //      舵机的定时器PWM_SERVO_INST      TIMERG8
 //      舵机的PWM_SERVO_INST_CLK_FREQ   1600000
@@ -401,7 +407,7 @@ int main(void)
     //舵机 + pid初始化
     servo_x = 160.0f;
     servo_y = 75.0f;
-    Pid_Servo_Init(0.051f, 0.0f , 0.0f ,0.025f ,0.0f ,0.0f);
+    Pid_Servo_Init(0.055f, 0.0f , 0.0f ,0.025f ,0.0f ,0.0f);
     
     //按下按钮启动
     while(DL_GPIO_readPins(GPIO_BUTTON_PORT,GPIO_BUTTON_PIN_S2_PIN));
@@ -410,20 +416,16 @@ int main(void)
     set_angle(servo_x, 1);
     while (1) {
         // 主循环中不断执行循迹逻辑
-          tracking_task();
+        tracking_task();
         // 云台循迹
         servo_tracking();
-        
+        //qei调整
+        qei_servo_adjust();
+        //云台pid
         if(pid_update_due){
             pid_update_due = 0U;
             servo_pid_task();
         }
 
-        /* ==== QEI ====*/
-        uint16_t qei_right_count_temp = qei_right_count;
-        qei_right_count = (uint16_t)DL_TimerG_getTimerCount(QEI_RIGHT_INST);                                                                                                          
-        qei_right_dir = DL_TimerG_getQEIDirection(QEI_RIGHT_INST);   
-        uint16_t delta_qei_right_count = fabs((double)(qei_right_count_temp - qei_right_count)); 
-        qei_right_count_bias += delta_qei_right_count ;
     }
 }

@@ -10,8 +10,8 @@ IMG_W = 160
 IMG_H = 120
 
 # 动态 ROI 在矩形四周扩展的距离
-ROI_MARGIN_X = 40
-ROI_MARGIN_Y = 25
+ROI_MARGIN_X = 15
+ROI_MARGIN_Y = 10
 
 # 连续多少帧找不到矩形后，恢复全图搜索
 LOST_RESET_COUNT = 5
@@ -108,23 +108,6 @@ while True:
             int(roi_h)
         )
 
-        # 绮制检测结果
-        img.draw_rectangle((rx, ry, rw, rh))
-        img.draw_cross((cx, cy))
-
-        # 绘制下一帧使用的动态 ROI，方便调试
-        img.draw_rectangle(Range)
-
-        print(
-            "rect:",
-            (rx, ry, rw, rh),
-            "center:",
-            (cx, cy),
-            "dx dy:",
-            (dx, dy),
-            "ROI:",
-            Range
-        )
 
     else:
         # 当前 ROI 内没有发现矩形
@@ -135,7 +118,3 @@ while True:
             # 连续多帧没有检测到矩形，恢复全图搜索
             Range = (0, 0, IMG_W, IMG_H)
             lost_count = 0
-            print("Target lost, reset to full image")
-
-        # 绘制当前搜索区域
-        img.draw_rectangle(Range)
